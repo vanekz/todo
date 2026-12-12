@@ -1,0 +1,147 @@
+@page "/users"
+@attribute [Authorize(Roles = "Admin")]
+@inject IUserService UserService
+
+<div class="head">
+    <h3>Пользователи</h3>
+    <span class="muted">Всего: @_users.Count</span>
+</div>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <p class="error">@_error</p>
+}
+
+@if (_users.Count == 0)
+{
+    <p class="muted">Пользователей пока нет.</p>
+}
+else
+{
+    <ul class="list">
+        @foreach (var user in _users)
+        {
+            <li class="item @(_selected?.user_id == user.user_id ? "selected" : "")">
+                <div class="grow">
+                    <b>@user.username</b>
+                    @if (user.is_admin)
+                    {
+                        <span class="muted">(admin)</span>
+                    }
+                </div>
+                <div class="actions">
+                    <button @onclick="() => Select(user)">Изменить</button>
+                    <button @onclick="() => Delete(user.user_id)">Удалить</button>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+<h4>@(_selected == null ? "Новый пользователь" : "Изменить пользователя")</h4>
+
+<div class="form">
+    <div class="field">
+        <label for="username">Логин</label>
+        <input id="username" @bind="_username" />
+    </div>
+
+    <div class="field">
+        <label for="password">Пароль</label>
+        <input id="password" @bind="_password" type="password" placeholder="Пусто — не менять" />
+    </div>
+
+    <label class="checkbox">
+        <input type="checkbox" @bind="_isAdmin" />
+        Админ
+    </label>
+
+    <div class="actions">
+        <button class="primary" @onclick="Save">Сохранить</button>
+        <button @onclick="Clear">Очистить</button>
+    </div>
+</div>
+
+@code {
+    private List<UserDto> _users = new();
+    private UserDto? _selected;
+    private string _username = string.Empty;
+    private string _password = string.Empty;
+    private bool _isAdmin;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            _users = await UserService.GetUsers();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Select(UserDto user)
+    {
+        _selected = user;
+        _username = user.username;
+        _password = string.Empty;
+        _isAdmin = user.is_admin;
+    }
+
+    private async Task Save()
+    {
+        _error = null;
+        try
+        {
+            if (_selected == null)
+            {
+                await UserService.CreateUser(_username, _password, _isAdmin);
+            }
+            else
+            {
+                await UserService.UpdateUser(_selected.user_id, _username, _password, _isAdmin);
+            }
+
+            Clear();
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task Delete(int id)
+    {
+        _error = null;
+        try
+        {
+            await UserService.DeleteUser(id);
+            if (_selected?.user_id == id)
+            {
+                Clear();
+            }
+
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Clear()
+    {
+        _selected = null;
+        _username = string.Empty;
+        _password = string.Empty;
+        _isAdmin = false;
+    }
+}

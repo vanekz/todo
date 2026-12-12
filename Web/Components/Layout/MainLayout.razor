@@ -1,0 +1,40 @@
+@inherits LayoutComponentBase
+
+<header class="header">
+    <div class="container header-inner">
+        <a class="logo" href="/todos">Todo</a>
+
+        <nav class="nav">
+            <AuthorizeView>
+                <Authorized>
+                    <a href="/todos">Задачи</a>
+                    @if (context.User.IsInRole("Admin"))
+                    {
+                        <a href="/users">Пользователи</a>
+                    }
+                </Authorized>
+            </AuthorizeView>
+        </nav>
+
+        <AuthorizeView>
+            <Authorized>
+                <div class="account">
+                    <span class="muted">@context.User.Identity?.Name</span>
+                    <form method="post" action="/auth/logout">
+                        <button type="submit">Выйти</button>
+                    </form>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                <div class="account">
+                    <a href="/login">Вход</a>
+                    <a href="/register">Регистрация</a>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+</header>
+
+<main class="container page">
+    @Body
+</main>
