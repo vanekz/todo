@@ -1,0 +1,141 @@
+@page "/"
+@page "/todos"
+@attribute [Authorize]
+@inject ITodoService TodoService
+
+<div class="head">
+    <h3>Задачи</h3>
+    <span class="muted">Всего: @_todos.Count</span>
+</div>
+
+@if (!string.IsNullOrEmpty(_error))
+{
+    <p class="error">@_error</p>
+}
+
+@if (_todos.Count == 0)
+{
+    <p class="muted">Задач пока нет.</p>
+}
+else
+{
+    <ul class="list">
+        @foreach (var todo in _todos)
+        {
+            <li class="item @(_selected?.todo_id == todo.todo_id ? "selected" : "")">
+                <div class="grow">
+                    <b>@todo.name</b>
+                    @if (!string.IsNullOrWhiteSpace(todo.text))
+                    {
+                        <div>@todo.text</div>
+                    }
+                    <small class="muted">@todo.created_at.ToString("dd.MM.yyyy")</small>
+                </div>
+                <div class="actions">
+                    <button @onclick="() => Select(todo)">Изменить</button>
+                    <button @onclick="() => Delete(todo.todo_id)">Удалить</button>
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+<h4>@(_selected == null ? "Новая задача" : "Изменить задачу")</h4>
+
+<div class="form">
+    <div class="field">
+        <label for="name">Название</label>
+        <input id="name" @bind="_name" />
+    </div>
+
+    <div class="field">
+        <label for="text">Текст</label>
+        <textarea id="text" @bind="_text"></textarea>
+    </div>
+
+    <div class="actions">
+        <button class="primary" @onclick="Save">Сохранить</button>
+        <button @onclick="Clear">Очистить</button>
+    </div>
+</div>
+
+@code {
+    private List<TodoDto> _todos = new();
+    private TodoDto? _selected;
+    private string _name = string.Empty;
+    private string _text = string.Empty;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Load();
+    }
+
+    private async Task Load()
+    {
+        try
+        {
+            _todos = await TodoService.GetTodos();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Select(TodoDto todo)
+    {
+        _selected = todo;
+        _name = todo.name;
+        _text = todo.text;
+    }
+
+    private async Task Save()
+    {
+        _error = null;
+        try
+        {
+            if (_selected == null)
+            {
+                await TodoService.CreateTodo(_name, _text);
+            }
+            else
+            {
+                await TodoService.UpdateTodo(_selected.todo_id, _name, _text);
+            }
+
+            Clear();
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task Delete(int id)
+    {
+        _error = null;
+        try
+        {
+            await TodoService.DeleteTodo(id);
+            if (_selected?.todo_id == id)
+            {
+                Clear();
+            }
+
+            await Load();
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void Clear()
+    {
+        _selected = null;
+        _name = string.Empty;
+        _text = string.Empty;
+    }
+}

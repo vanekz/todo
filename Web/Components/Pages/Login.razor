@@ -1,0 +1,29 @@
+@page "/login"
+
+<h3>Вход</h3>
+
+@if (!string.IsNullOrEmpty(Error))
+{
+    <p class="error">@Error</p>
+}
+
+<form method="post" action="/auth/login" class="form">
+    <div class="field">
+        <label for="username">Логин</label>
+        <input id="username" name="username" autocomplete="username" />
+    </div>
+
+    <div class="field">
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" />
+    </div>
+
+    <button type="submit" class="primary">Войти</button>
+</form>
+
+<p>Нет аккаунта? <a href="/register">Регистрация</a></p>
+
+@code {
+    [SupplyParameterFromQuery]
+    public string? Error { get; set; }
+}
